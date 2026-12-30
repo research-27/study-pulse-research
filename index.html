@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StudyPulse Research — Literature Analyzer & Manuscript Workspace</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Merriweather (for optional manuscript reading feel) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['Merriweather', 'Georgia', 'serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            950: '#1e1b4b'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .pb-mobile-nav { padding-bottom: 5.5rem; }
+        @media (min-width: 768px) {
+            .pb-mobile-nav { padding-bottom: 2rem; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-view { animation: fadeIn 0.22s ease-out forwards; }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-toast { animation: toastIn 0.22s ease-out forwards; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 2rem;
+                color: #000 !important;
+                background: #fff !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex fixed top-0 left-0 bottom-0 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex-col z-40">
+        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-brand-500/25 shrink-0">
+                <i data-lucide="microscope" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">StudyPulse</h1>
+                <p class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 tracking-wide uppercase">Research Suite</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+            <button data-tab="dashboard" onclick="switchTab('dashboard')" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i> Dashboard
+            </button>
+            <button data-tab="library" onclick="switchTab('library')" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="book-open-text" class="w-4.5 h-4.5"></i> Paper Library
+            </button>
+            <button data-tab="gaps" onclick="switchTab('gaps')" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="git-compare-arrows" class="w-4.5 h-4.5"></i> Gap Matrix
+            </button>
+            <button data-tab="figures" onclick="switchTab('figures')" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="image" class="w-4.5 h-4.5"></i> Figure Analyzer
+            </button>
+            <button data-tab="writer" onclick="switchTab('writer')" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="pen-tool" class="w-4.5 h-4.5"></i> Manuscript Writer
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <button onclick="openPaperModal()" class="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-brand-600/20 transition active:scale-[0.98]">
+                <i data-lucide="plus" class="w-4 h-4"></i> Feed New Paper
+            </button>
+            <div class="flex items-center justify-between pt-1">
+                <button onclick="toggleTheme()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <span class="dark:hidden">Dark Mode</span>
+                    <span class="hidden dark:inline">Light Mode</span>
+                </button>
+                <button onclick="resetSampleDataConfirm()" class="px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition" title="Reset to sample data">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="microscope" class="w-4.5 h-4.5"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold leading-none text-slate-900 dark:text-white">StudyPulse Research</h1>
+                <p class="text-[10px] font-semibold text-brand-600 dark:text-brand-400 mt-0.5">Literature & Gap Workspace</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button onclick="openPaperModal()" class="p-2 rounded-xl bg-brand-600 text-white shadow-sm active:scale-95 transition" aria-label="Feed New Paper">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+            <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 active:scale-95 transition" aria-label="Toggle theme">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Shell -->
+    <main class="md:ml-64 min-h-screen flex flex-col">
+        <div id="app-content" class="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 pt-5 md:pt-8 pb-mobile-nav">
+            <!-- Dynamic view rendered by JS -->
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-1">
+        <div class="grid grid-cols-5 h-16">
+            <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center gap-1 transition active:scale-90">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Home</span>
+            </button>
+            <button data-tab="library" onclick="switchTab('library')" class="mob-nav-btn flex flex-col items-center justify-center gap-1 transition active:scale-90">
+                <i data-lucide="book-open-text" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Library</span>
+            </button>
+            <button data-tab="gaps" onclick="switchTab('gaps')" class="mob-nav-btn flex flex-col items-center justify-center gap-1 transition active:scale-90">
+                <i data-lucide="git-compare-arrows" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Gaps</span>
+            </button>
+            <button data-tab="figures" onclick="switchTab('figures')" class="mob-nav-btn flex flex-col items-center justify-center gap-1 transition active:scale-90">
+                <i data-lucide="image" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Figures</span>
+            </button>
+            <button data-tab="writer" onclick="switchTab('writer')" class="mob-nav-btn flex flex-col items-center justify-center gap-1 transition active:scale-90">
+                <i data-lucide="pen-tool" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Writer</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Generic Modal -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-0 md:p-4" onclick="closeModalOnBackdrop(event)">
+        <div id="modal-card" class="w-full md:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <h2 id="modal-title" class="text-base md:text-lg font-bold text-slate-900 dark:text-white">Modal</h2>
+                <button onclick="closeModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Image Lightbox Modal -->
+    <div id="lightbox-overlay" class="fixed inset-0 z-[110] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4" onclick="closeLightbox()">
+        <button class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition" onclick="closeLightbox()">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <div class="max-w-4xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="Zoomed Figure" class="max-h-[78vh] w-auto rounded-xl shadow-2xl border border-white/10 bg-white">
+            <p id="lightbox-caption" class="text-sm text-slate-200 font-medium text-center max-w-2xl"></p>
+        </div>
+    </div>
+
+    <!-- Hidden Print Container for Manuscript Export -->
+    <div id="print-area" class="hidden"></div>
+
+    <script>
+        /* ==========================================================================
+           CONSTANTS & STATE
+           ========================================================================== */
+        const STORAGE_KEY = 'studypulse_research_v1';
+        const THEME_KEY = 'studypulse_research_theme';
+
+        const STREAMS = [
+            'All',
+            'Life Sciences',
+            'Physical & Eng.',
+            'Social Sciences',
+            'Medical',
+            'Commerce/Econ'
+        ];
+
+        const PAPER_STATUSES = ['To Read', 'Reading', 'Annotated', 'Cited in Draft'];
+        const GAP_TYPES = ['Methodological', 'Theoretical', 'Sample/Scope', 'Mechanistic', 'Data'];
+        const PRIORITIES = ['High', 'Medium', 'Low'];
+
+        let state = {
+            data: null,
+            activeTab: 'dashboard',
+            streamFilter: 'All',
+            librarySearch: '',
+            libraryStatusFilter: 'All',
+            figurePaperFilter: 'All',
+            writerDrawerOpen: true,
+            writerDrawerTab: 'citations' // citations | themes | gaps | figures
+        };
+
+        /* ==========================================================================
+           SAMPLE DATA
+           ========================================================================== */
+        function makeSvgFigureDataUri(title, subtitle, bgHex, accentHex) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="460" viewBox="0 0 800 460">
+                <rect width="800" height="460" fill="${bgHex}"/>
+                <rect x="40" y="40" width="720" height="380" rx="16" fill="#ffffff" fill-opacity="0.92" stroke="${accentHex}" stroke-width="2"/>
+                <line x1="90" y1="340" x2="700" y2="340" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="90" y1="120" x2="90" y2="340" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="140" y="250" width="60" height="90" rx="6" fill="${accentHex}" fill-opacity="0.35"/>
+                <rect x="250" y="190" width="60" height="150" rx="6" fill="${accentHex}" fill-opacity="0.6"/>
+                <rect x="360" y="140" width="60" height="200" rx="6" fill="${accentHex}"/>
+                <rect x="470" y="210" width="60" height="130" rx="6" fill="#64748b" fill-opacity="0.5"/>
+                <rect x="580" y="165" width="60" height="175" rx="6" fill="#0ea5e9" fill-opacity="0.8"/>
+                <text x="400" y="88" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">${title}</text>
+                <text x="400" y="385" font-family="Inter, Arial, sans-serif" font-size="14" fill="#475569" text-anchor="middle">${subtitle}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function getDefaultData() {
+            const today = new Date().toISOString().split('T')[0];
+            return {
+                papers: [
+                    {
+                        id: 'p_bio_1',
+                        title: 'MYB-bHLH-WD40 Complex Regulation of Anthocyanin Biosynthesis Under Combined Drought and High-Light Stress',
+                        authors: 'Sharma, R., Patel, K., & Nair, V.',
+                        year: '2025',
+                        journal: 'Plant Physiology & Molecular Biology',
+                        doi: '10.1016/j.ppmb.2025.104892',
+                        stream: 'Life Sciences',
+                        status: 'Annotated',
+                        keywords: 'Anthocyanin, MBW complex, Drought stress, RNA-seq, Secondary metabolism',
+                        abstract: 'Plants accumulate anthocyanins to mitigate oxidative damage during abiotic stress. In this study, we investigated how the MYB-bHLH-WD40 (MBW) transcriptional complex coordinates flavonoid biosynthesis in Arabidopsis thaliana exposed to combined drought and high-light stress. We performed RNA-seq transcriptomics, RT-qPCR validation, ChIP-qPCR binding assays, and LC-MS/MS metabolite profiling across wild-type and myb75 knockout lines. Our results demonstrate a 4.2-fold induction of DFR and ANS expression accompanied by increased cyanidin glycoside accumulation. However, the post-translational phosphorylation mechanisms regulating MYB75 stability under fluctuating field conditions remain unclear. Future work should examine crosstalk with jasmonate signaling in crop species.',
+                        mainTheme: 'Elucidating transcriptional regulation of anthocyanin biosynthesis by the MBW complex under combined drought and high-light stress in Arabidopsis thaliana.',
+                        experiments: 'RNA-seq transcriptomics, RT-qPCR validation, ChIP-qPCR binding assays, LC-MS/MS metabolite profiling, and wild-type vs. myb75 knockout phenotypic comparisons.',
+                        findings: '4.2-fold induction of DFR and ANS genes leading to significant accumulation of cyanidin glycosides and reduced oxidative stress markers.',
+                        gaps: 'Post-translational phosphorylation mechanisms stabilizing MYB75 under fluctuating field conditions remain unclear; limited to model species rather than crop species.',
+                        notes: 'Excellent reference for the Introduction section of our review on plant secondary metabolism. Compare their ChIP-qPCR controls with our planned barley stress experiment.',
+                        addedAt: today
+                    },
+                    {
+                        id: 'p_econ_2',
+                        title: 'Digital Public Infrastructure and Rural Micro-Enterprise Credit Access: Panel Evidence from India',
+                        authors: 'Banerjee, S., & Kulkarni, A.',
+                        year: '2025',
+                        journal: 'Journal of Development Economics',
+                        doi: '10.1016/j.jdevec.2025.103211',
+                        stream: 'Commerce/Econ',
+                        status: 'Cited in Draft',
+                        keywords: 'UPI, Financial inclusion, MSME credit, Difference-in-differences, Rural economy',
+                        abstract: 'This paper evaluates the causal impact of digital payment adoption on formal credit access among rural micro-enterprises in six Indian states. Using a staggered difference-in-differences methodology on a 5-year household and firm panel survey (n = 14,200), we link transaction density records with district-level banking data. Findings indicate a 19% increase in formal working-capital loan approvals for women-led enterprises with sustained digital transaction histories. Nevertheless, long-term default dynamics and informal moneylender displacement effects are not fully captured in the short post-treatment window, warranting further longitudinal investigation.',
+                        mainTheme: 'Evaluating the causal link between digital public infrastructure (digital payments) and formal credit access for rural micro-enterprises in India.',
+                        experiments: 'Staggered difference-in-differences (DiD) econometric model using a 5-year longitudinal panel survey (n = 14,200 firms) merged with district-level banking records.',
+                        findings: '19% increase in formal working-capital loan approvals, particularly pronounced among women-led rural micro-enterprises.',
+                        gaps: 'Short post-treatment window limits analysis of long-term default dynamics and exact displacement of informal moneylenders.',
+                        notes: 'Cite the 19% approval statistic in the Literature Review. Their identification strategy addresses endogeneity well using broadband rollout shocks.',
+                        addedAt: today
+                    },
+                    {
+                        id: 'p_eng_3',
+                        title: 'Physics-Informed Neural Networks for Rapid Thermal Fault Detection in Lithium-Ion Battery Packs',
+                        authors: 'Chen, L., Verma, D., & Brooks, M.',
+                        year: '2026',
+                        journal: 'IEEE Transactions on Industrial Informatics',
+                        doi: '10.1109/TII.2026.998412',
+                        stream: 'Physical & Eng.',
+                        status: 'Reading',
+                        keywords: 'PINN, Lithium-ion battery, Thermal runaway, Edge AI, Fault detection',
+                        abstract: 'Early detection of localized thermal anomalies in EV battery packs is critical for safety. We propose a lightweight Physics-Informed Neural Network (PINN) embedded with 2D heat-transfer PDE constraints to predict internal cell temperatures from sparse surface thermocouple measurements. We evaluated the architecture on cyclic aging datasets across -10°C to 55°C ambient temperatures using RMSE, F1-score, and edge latency benchmarks on an ARM Cortex-M7 microcontroller. The model achieved 0.42°C RMSE and detected micro-short faults 14 seconds earlier than baseline LSTM models. However, computational validation was limited to single-module packs, and sensor drift over 1,000+ charge cycles was not explicitly modeled.',
+                        mainTheme: 'Developing a lightweight Physics-Informed Neural Network (PINN) for early, edge-deployable thermal fault detection in EV lithium-ion battery packs.',
+                        experiments: 'PINN with 2D heat-transfer PDE constraints evaluated on cyclic aging datasets (-10°C to 55°C), benchmarked against LSTM using RMSE, F1-score, and ARM Cortex-M7 edge latency.',
+                        findings: '0.42°C internal temperature RMSE and 14-second earlier detection of micro-short faults compared to standard LSTM baselines.',
+                        gaps: 'Validated only on single-module packs; long-term sensor drift across 1,000+ charge cycles was not modeled.',
+                        notes: 'Strong baseline architecture. We could extend their PDE loss term to include electrochemical impedance aging drift.',
+                        addedAt: today
+                    }
+                ],
+                gaps: [
+                    {
+                        id: 'g_1',
+                        paperId: 'p_bio_1',
+                        type: 'Mechanistic',
+                        priority: 'High',
+                        description: 'Post-translational phosphorylation mechanisms regulating MYB75 stability under fluctuating natural light remain unresolved.',
+                        hypothesis: 'Test SnRK1/MPK-mediated phosphorylation of MYB75 using phosphomimetic mutants in Arabidopsis and barley.'
+                    },
+                    {
+                        id: 'g_2',
+                        paperId: 'p_econ_2',
+                        type: 'Data',
+                        priority: 'Medium',
+                        description: 'Long-term loan default rates and informal moneylender displacement effects are unobserved due to the short post-treatment window.',
+                        hypothesis: 'Conduct a 3-year follow-up survey tracking NPA ratios and informal borrowing share in treated rural districts.'
+                    },
+                    {
+                        id: 'g_3',
+                        paperId: 'p_eng_3',
+                        type: 'Sample/Scope',
+                        priority: 'High',
+                        description: 'Validation restricted to single-module battery packs without accounting for sensor drift over 1,000+ charge cycles.',
+                        hypothesis: 'Incorporate synthetic drift injection and test on full multi-module EV pack geometry.'
+                    }
+                ],
+                figures: [
+                    {
+                        id: 'f_1',
+                        paperId: 'p_bio_1',
+                        label: 'Fig 2A — Relative Gene Expression',
+                        imageUrl: makeSvgFigureDataUri('Fig 2A: DFR & ANS Expression', 'Wild-type vs. myb75 knockout under drought + high light (Mock placeholder)', '#eef2ff', '#4f46e5'),
+                        observation: 'Bar plot indicates a 4.2-fold increase in DFR and ANS transcript levels in WT under combined stress compared to single stress or control.',
+                        technique: 'RT-qPCR normalized to ACTIN2 reference gene (n = 3 biological replicates).',
+                        limitations: 'Error bars represent technical SD rather than biological SEM; field-grown samples were not included.',
+                        takeaway: 'Supports the synergistic activation model for anthocyanin pathway genes under dual abiotic stress.'
+                    },
+                    {
+                        id: 'f_2',
+                        paperId: 'p_eng_3',
+                        label: 'Fig 4B — Fault Detection Lead Time',
+                        imageUrl: makeSvgFigureDataUri('Fig 4B: RMSE & Lead Time Benchmark', 'PINN vs. LSTM vs. 1D-CNN across temperature regimes (Mock placeholder)', '#ecfeff', '#0284c7'),
+                        observation: 'PINN consistently outperforms LSTM by 14 seconds in micro-short detection latency while maintaining <0.45°C RMSE.',
+                        technique: 'Edge hardware-in-the-loop (HIL) benchmark on ARM Cortex-M7.',
+                        limitations: 'No confidence intervals reported across repeated random seeds.',
+                        takeaway: 'Strong quantitative justification to cite when arguing for physics-constrained edge AI models.'
+                    }
+                ],
+                manuscript: {
+                    title: 'Emerging Trends & Research Gaps Across Interdisciplinary Stress & Systems Literature',
+                    content: `# Introduction\n\nRecent literature highlights the growing importance of mechanistic and causal modeling across biological, economic, and engineering domains. For instance, Sharma et al. (2025) demonstrated how the MYB-bHLH-WD40 complex orchestrates a 4.2-fold induction of anthocyanin biosynthesis genes under combined abiotic stress.\n\n# Literature Gap\n\nDespite these advances, key limitations persist across current studies. In plant molecular biology, post-translational phosphorylation mechanisms regulating MYB75 stability under fluctuating field conditions remain unresolved (Sharma, R., Patel, K., & Nair, V., 2025). Similarly, in engineering applications, validation of physics-informed models remains largely confined to single-module systems without modeling long-term sensor drift (Chen, L., Verma, D., & Brooks, M., 2026).\n`
+                },
+                activities: [
+                    { id: 'act_1', text: 'Analyzed & annotated Sharma et al. (2025)', time: 'Today' },
+                    { id: 'act_2', text: 'Logged High-priority Mechanistic gap in Life Sciences', time: 'Today' },
+                    { id: 'act_3', text: 'Added Fig 4B critique for Chen et al. (2026)', time: 'Today' }
+                ]
+            };
+        }
+
+        /* ==========================================================================
+           STORAGE & HELPERS
+           ========================================================================== */
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                state.data = raw ? JSON.parse(raw) : getDefaultData();
+            } catch (e) {
+                state.data = getDefaultData();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+            } catch (e) {
+                showToast('Storage limit reached! Try removing large uploaded images.', 'error');
+            }
+        }
+
+        function addActivity(text) {
+            state.data.activities.unshift({ id: genId('act'), text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+            if (state.data.activities.length > 10) state.data.activities.pop();
+        }
+
+        function genId(prefix = 'id') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        function esc(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getPaperById(id) {
+            return state.data.papers.find(p => p.id === id);
+        }
+
+        function shortCitation(paper) {
+            if (!paper) return '(Unknown)';
+            const firstAuthor = (paper.authors || 'Author').split(',')[0].split('&')[0].trim();
+            return `(${firstAuthor}, ${paper.year || 'n.d.'})`;
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 dark:bg-brand-600 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 animate-toast ${colors[type] || colors.info}`;
+            el.innerHTML = `<span class="flex-1">${esc(msg)}</span>`;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => el.remove(), 220);
+            }, 2800);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            lucide.createIcons();
+        }
+
+        function resetSampleDataConfirm() {
+            openModal('Reset Workspace?', `
+                <p class="text-sm text-slate-600 dark:text-slate-300">This will restore the 3 pre-loaded sample papers, research gaps, and figure notes. Any custom entries you added will be replaced.</p>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+                    <button onclick="state.data = getDefaultData(); saveData(); closeModal(); render(); showToast('Workspace reset to sample data.', 'success');" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Reset Data</button>
+                </div>
+            `);
+        }
+
+        function openModal(title, html) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = html;
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.add('hidden');
+            ov.classList.remove('flex');
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'modal-overlay') closeModal();
+        }
+
+        function openLightbox(url, caption) {
+            document.getElementById('lightbox-img').src = url;
+            document.getElementById('lightbox-caption').textContent = caption || '';
+            const lb = document.getElementById('lightbox-overlay');
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeLightbox() {
+            const lb = document.getElementById('lightbox-overlay');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        }
+
+        function copyTextSafe(text, label = 'Copied to clipboard!') {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(label, 'success');
+            } catch (e) {
+                showToast('Could not copy text.', 'error');
+            }
+        }
+
+        /* ==========================================================================
+           SMART LOCAL PAPER ANALYZER (Client-side NLP / Keyword Heuristics)
+           ========================================================================== */
+        function analyzePaperText(rawText) {
+            const text = (rawText || '').trim();
+            if (!text) return { mainTheme: '', experiments: '', findings: '', gaps: '' };
+
+            // Split into clean sentences
+            const sentences = text
+                .replace(/\n+/g, ' ')
+                .match(/[^.!?]+[.!?]+/g) || [text];
+
+            const themeKeys = /\b(investigat|aim|objective|purpose|propos|evaluat|examin|focus|study|explore|address|present|develop|understand)\b/i;
+            const methodKeys = /\b(method|assay|rnaseq|rna-seq|qpcr|pcr|chip|lc-ms|survey|panel|model|dataset|benchmark|control|experiment|simulation|algorithm|neural|regression|difference-in-differences|interview|microscop|western|elisa|trial|cohort|rmse|f1-score|pinn|lstm|test|measured|analyzed|performed|evaluated|embedded|conducted)\b/i;
+            const findingKeys = /\b(result|finding|show|demonstrat|reveal|indicat|achiev|observ|increase|decrease|fold|significant|outperform|confirm|correlat|prove|suggest|lead to|earlier|accuracy|rmse)\b/i;
+            const gapKeys = /\b(however|nevertheless|although|yet|but|limitation|limited|unclear|unresolved|unknown|future work|further|warrant|remain|not fully|not explicitly|lack|gap|insufficient|only on|short post-treatment|challenge|need to)\b/i;
+
+            const themes = [];
+            const methods = [];
+            const findings = [];
+            const gaps = [];
+
+            sentences.forEach(s => {
+                const clean = s.trim();
+                if (gapKeys.test(clean)) gaps.push(clean);
+                if (methodKeys.test(clean)) methods.push(clean);
+                if (findingKeys.test(clean)) findings.push(clean);
+                if (themeKeys.test(clean) && themes.length < 2) themes.push(clean);
+            });
+
+            return {
+                mainTheme: (themes.length ? themes : sentences.slice(0, 1)).join(' ').slice(0, 420),
+                experiments: methods.length ? methods.slice(0, 2).join(' ').slice(0, 420) : 'No explicit methodology keywords detected. Add methods/assays manually.',
+                findings: findings.length ? findings.slice(0, 2).join(' ').slice(0, 420) : 'No explicit outcome sentences detected. Summarize key results here.',
+                gaps: gaps.length ? gaps.slice(0, 2).join(' ').slice(0, 420) : 'No explicit limitation phrases detected. Consider sample size, controls, or generalizability.'
+            };
+        }
+
+        function runAnalyzerInModal() {
+            const abstractEl = document.getElementById('pm-abstract');
+            if (!abstractEl || !abstractEl.value.trim()) {
+                showToast('Paste an abstract or paper excerpt first.', 'warning');
+                return;
+            }
+            const res = analyzePaperText(abstractEl.value);
+            document.getElementById('pm-theme').value = res.mainTheme;
+            document.getElementById('pm-experiments').value = res.experiments;
+            document.getElementById('pm-findings').value = res.findings;
+            document.getElementById('pm-gaps').value = res.gaps;
+            showToast('Smart Analyzer extracted theme, methods, findings & gaps!', 'success');
+        }
+
+        /* ==========================================================================
+           NAVIGATION & RENDER
+           ========================================================================== */
+        function switchTab(tab) {
+            state.activeTab = tab;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function render() {
+            // Update active nav styles
+            document.querySelectorAll('.sidebar-btn').forEach(b => {
+                const active = b.dataset.tab === state.activeTab;
+                b.className = `sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                    active
+                        ? 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                }`;
+            });
+            document.querySelectorAll('.mob-nav-btn').forEach(b => {
+                const active = b.dataset.tab === state.activeTab;
+                b.classList.toggle('text-brand-600', active);
+                b.classList.toggle('dark:text-brand-400', active);
+                b.classList.toggle('text-slate-500', !active);
+                b.classList.toggle('dark:text-slate-400', !active);
+            });
+
+            let html = '';
+            switch (state.activeTab) {
+                case 'dashboard': html = renderDashboard(); break;
+                case 'library': html = renderLibrary(); break;
+                case 'gaps': html = renderGaps(); break;
+                case 'figures': html = renderFigures(); break;
+                case 'writer': html = renderWriter(); break;
+            }
+            document.getElementById('app-content').innerHTML = `<div class="animate-view space-y-6">${html}</div>`;
+            lucide.createIcons();
+        }
+
+        function streamBadgeColor(stream) {
+            const map = {
+                'Life Sciences': 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
+                'Physical & Eng.': 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/60',
+                'Social Sciences': 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800/60',
+                'Medical': 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60',
+                'Commerce/Econ': 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+            };
+            return map[stream] || 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+        }
+
+        function statusBadgeColor(status) {
+            const map = {
+                'To Read': 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+                'Reading': 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
+                'Annotated': 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300',
+                'Cited in Draft': 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
+            };
+            return map[status] || map['To Read'];
+        }
+
+        /* ==========================================================================
+           VIEW 1: DASHBOARD / HOME
+           ========================================================================== */
+        function renderDashboard() {
+            const fPapers = state.data.papers.filter(p => state.streamFilter === 'All' || p.stream === state.streamFilter);
+            const fIds = new Set(fPapers.map(p => p.id));
+            const fGaps = state.data.gaps.filter(g => state.streamFilter === 'All' || fIds.has(g.paperId));
+            const fFigs = state.data.figures.filter(f => state.streamFilter === 'All' || fIds.has(f.paperId));
+            const wordCount = (state.data.manuscript.content || '').trim().split(/\s+/).filter(Boolean).length;
+
+            return `
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Research Overview</p>
+                        <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">Welcome back, Researcher</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openPaperModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Feed New Paper
+                        </button>
+                        <button onclick="openGapModal()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95">
+                            <i data-lucide="git-branch-plus" class="w-4 h-4 text-rose-500"></i> Log Gap
+                        </button>
+                        <button onclick="switchTab('writer')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-emerald-500"></i> Draft Manuscript
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stream Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    ${STREAMS.map(s => `
+                        <button onclick="state.streamFilter='${s}'; render()" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                            state.streamFilter === s
+                                ? 'bg-slate-900 dark:bg-brand-600 text-white border-transparent shadow-sm'
+                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-300'
+                        }">${s}</button>
+                    `).join('')}
+                </div>
+
+                <!-- Summary Stats Grid -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Papers Read</span>
+                            <span class="p-2 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400"><i data-lucide="book-open" class="w-4 h-4"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">${fPapers.length}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Research Gaps</span>
+                            <span class="p-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400"><i data-lucide="target" class="w-4 h-4"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">${fGaps.length}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Figures Analyzed</span>
+                            <span class="p-2 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400"><i data-lucide="image" class="w-4 h-4"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">${fFigs.length}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Draft Words</span>
+                            <span class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">${wordCount}</p>
+                    </div>
+                </div>
+
+                <!-- Two-column layout: Active Papers & Recent Activity -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <section class="lg:col-span-2 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Active Papers</h3>
+                            <button onclick="switchTab('library')" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">Open Library →</button>
+                        </div>
+                        <div class="space-y-3">
+                            ${fPapers.length ? fPapers.slice(0, 4).map(p => `
+                                <div onclick="openPaperModal('${p.id}')" class="cursor-pointer p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 transition shadow-sm">
+                                    <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${streamBadgeColor(p.stream)}">${esc(p.stream)}</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadgeColor(p.status)}">${esc(p.status)}</span>
+                                        <span class="text-[11px] font-medium text-slate-400 ml-auto">${esc(p.year)}</span>
+                                    </div>
+                                    <h4 class="text-sm font-bold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(p.authors)} • <span class="italic">${esc(p.journal)}</span></p>
+                                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2"><span class="font-semibold text-brand-600 dark:text-brand-400">Theme:</span> ${esc(p.mainTheme)}</p>
+                                </div>
+                            `).join('') : `<div class="p-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No papers in this stream yet. Click <strong>Feed New Paper</strong> to add one.</div>`}
+                        </div>
+                    </section>
+
+                    <section class="space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Recent Activity</h3>
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                            ${state.data.activities.slice(0, 6).map(a => `
+                                <div class="flex items-start gap-2.5 text-xs">
+                                    <span class="w-2 h-2 rounded-full bg-brand-500 mt-1.5 shrink-0"></span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="font-medium text-slate-700 dark:text-slate-200">${esc(a.text)}</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">${esc(a.time)}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           VIEW 2: PAPER LIBRARY & FEED
+           ========================================================================== */
+        function renderLibrary() {
+            const q = state.librarySearch.trim().toLowerCase();
+            const list = state.data.papers.filter(p => {
+                if (state.streamFilter !== 'All' && p.stream !== state.streamFilter) return false;
+                if (state.libraryStatusFilter !== 'All' && p.status !== state.libraryStatusFilter) return false;
+                if (!q) return true;
+                return `${p.title} ${p.authors} ${p.year} ${p.keywords} ${p.mainTheme} ${p.experiments} ${p.gaps}`.toLowerCase().includes(q);
+            });
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white">Paper Library & Feed</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Paste abstracts or text and run the Smart Local Analyzer</p>
+                    </div>
+                    <button onclick="openPaperModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Feed New Paper
+                    </button>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="relative md:col-span-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="lib-search" type="text" value="${esc(state.librarySearch)}" oninput="onLibrarySearch(this.value)" placeholder="Search title, author, tag, year..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </div>
+                    <select onchange="state.streamFilter=this.value; render()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold">
+                        ${STREAMS.map(s => `<option value="${s}" ${state.streamFilter === s ? 'selected' : ''}>Stream: ${s}</option>`).join('')}
+                    </select>
+                    <select onchange="state.libraryStatusFilter=this.value; render()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold">
+                        <option value="All" ${state.libraryStatusFilter === 'All' ? 'selected' : ''}>Status: All</option>
+                        ${PAPER_STATUSES.map(st => `<option value="${st}" ${state.libraryStatusFilter === st ? 'selected' : ''}>Status: ${st}</option>`).join('')}
+                    </select>
+                </div>
+
+                <!-- Paper Cards -->
+                <div class="space-y-4">
+                    ${list.length ? list.map(p => `
+                        <article class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${streamBadgeColor(p.stream)}">${esc(p.stream)}</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadgeColor(p.status)}">${esc(p.status)}</span>
+                                        <span class="text-[11px] font-semibold text-slate-400">${esc(p.year)} • ${esc(p.journal || 'Journal')}</span>
+                                    </div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(p.authors)} ${p.doi ? `• <span class="font-mono text-[10px]">DOI: ${esc(p.doi)}</span>` : ''}</p>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="copyTextSafe('${esc(shortCitation(p))}', 'Citation copied!')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Copy citation">
+                                        <i data-lucide="quote" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="openPaperModal('${p.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit / Analyze">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deletePaper('${p.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20" title="Delete paper">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Structured Extracted Summary -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 mb-1">Main Theme / Objective</p>
+                                    <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${esc(p.mainTheme || 'Not extracted yet.')}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">Experiments / Methodology</p>
+                                    <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${esc(p.experiments || 'Not extracted yet.')}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">Key Findings / Outcomes</p>
+                                    <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${esc(p.findings || 'Not extracted yet.')}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/20">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 mb-1">Potential Gaps / Limitations</p>
+                                    <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${esc(p.gaps || 'Not extracted yet.')}</p>
+                                </div>
+                            </div>
+
+                            ${p.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-xl p-3"><strong>Researcher Notes:</strong> ${esc(p.notes)}</p>` : ''}
+
+                            ${p.keywords ? `
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${p.keywords.split(',').map(k => k.trim()).filter(Boolean).map(k => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300">#${esc(k)}</span>`).join('')}
+                                </div>
+                            ` : ''}
+                        </article>
+                    `).join('') : `
+                        <div class="p-10 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center text-sm text-slate-500">
+                            No papers match your search or filters.
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function onLibrarySearch(val) {
+            state.librarySearch = val;
+            render();
+            const inp = document.getElementById('lib-search');
+            if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+        }
+
+        function openPaperModal(id = null) {
+            const p = id ? getPaperById(id) : null;
+            openModal(p ? 'Edit & Analyze Paper' : 'Feed New Research Paper', `
+                <form onsubmit="savePaper(event, '${id || ''}')" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Paper Title *</label>
+                        <input name="title" required value="${esc(p?.title || '')}" placeholder="Enter full title of the paper" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold mb-1">Authors *</label>
+                            <input name="authors" required value="${esc(p?.authors || '')}" placeholder="Sharma, R., & Patel, K." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Year *</label>
+                            <input name="year" required value="${esc(p?.year || '2026')}" placeholder="2026" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Journal / Conference</label>
+                            <input name="journal" value="${esc(p?.journal || '')}" placeholder="Nature / IEEE / JDE" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">DOI / Link</label>
+                            <input name="doi" value="${esc(p?.doi || '')}" placeholder="10.1000/xyz123" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Stream</label>
+                            <select name="stream" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                ${STREAMS.filter(s => s !== 'All').map(s => `<option value="${s}" ${(p?.stream || 'Life Sciences') === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Status</label>
+                            <select name="status" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                ${PAPER_STATUSES.map(st => `<option value="${st}" ${(p?.status || 'Reading') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Keywords (comma-separated)</label>
+                        <input name="keywords" value="${esc(p?.keywords || '')}" placeholder="RNA-seq, Stress response, PINN" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-bold">Abstract / Full Text Excerpt</label>
+                            <button type="button" onclick="runAnalyzerInModal()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm active:scale-95 transition">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Analyze Paper
+                            </button>
+                        </div>
+                        <textarea id="pm-abstract" name="abstract" rows="4" placeholder="Paste the abstract or key sections here, then click Analyze Paper..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed">${esc(p?.abstract || '')}</textarea>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-900/50 space-y-2.5">
+                        <p class="text-[11px] font-bold text-brand-700 dark:text-brand-300 uppercase tracking-wider">Auto-Extracted / Refined Analysis</p>
+                        <div>
+                            <label class="block text-[11px] font-semibold mb-0.5">Main Theme / Core Objective</label>
+                            <textarea id="pm-theme" name="mainTheme" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">${esc(p?.mainTheme || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold mb-0.5">Key Experiments / Methodology Done</label>
+                            <textarea id="pm-experiments" name="experiments" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">${esc(p?.experiments || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold mb-0.5">Key Findings / Outcomes</label>
+                            <textarea id="pm-findings" name="findings" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">${esc(p?.findings || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold mb-0.5">Potential Research Gaps / Limitations</label>
+                            <textarea id="pm-gaps" name="gaps" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">${esc(p?.gaps || '')}</textarea>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Custom Notes / Reflections</label>
+                        <textarea name="notes" rows="2" placeholder="How does this relate to your thesis or review?" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">${esc(p?.notes || '')}</textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm transition">${p ? 'Save Paper Changes' : 'Save Paper to Library'}</button>
+                </form>
+            `);
+        }
+
+        function savePaper(e, id) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = {
+                title: fd.get('title').trim(),
+                authors: fd.get('authors').trim(),
+                year: fd.get('year').trim(),
+                journal: fd.get('journal').trim(),
+                doi: fd.get('doi').trim(),
+                stream: fd.get('stream'),
+                status: fd.get('status'),
+                keywords: fd.get('keywords').trim(),
+                abstract: fd.get('abstract').trim(),
+                mainTheme: fd.get('mainTheme').trim(),
+                experiments: fd.get('experiments').trim(),
+                findings: fd.get('findings').trim(),
+                gaps: fd.get('gaps').trim(),
+                notes: fd.get('notes').trim()
+            };
+            if (id) {
+                const idx = state.data.papers.findIndex(x => x.id === id);
+                if (idx > -1) state.data.papers[idx] = { ...state.data.papers[idx], ...payload };
+                addActivity(`Updated paper: ${payload.title.slice(0, 42)}...`);
+                showToast('Paper updated!', 'success');
+            } else {
+                const newPaper = { id: genId('p'), ...payload, addedAt: new Date().toISOString().split('T')[0] };
+                state.data.papers.unshift(newPaper);
+                addActivity(`Added new paper: ${payload.title.slice(0, 42)}...`);
+                showToast('Paper added to library!', 'success');
+            }
+            saveData();
+            closeModal();
+            render();
+        }
+
+        function deletePaper(id) {
+            state.data.papers = state.data.papers.filter(p => p.id !== id);
+            state.data.gaps = state.data.gaps.filter(g => g.paperId !== id);
+            state.data.figures = state.data.figures.filter(f => f.paperId !== id);
+            saveData();
+            render();
+            showToast('Paper and linked items removed.', 'info');
+        }
+
+        /* ==========================================================================
+           VIEW 3: GAP MATRIX & COMPARATOR
+           ========================================================================== */
+        function renderGaps() {
+            const pMap = Object.fromEntries(state.data.papers.map(p => [p.id, p]));
+            const filteredGaps = state.data.gaps.filter(g => {
+                const p = pMap[g.paperId];
+                return state.streamFilter === 'All' || (p && p.stream === state.streamFilter);
+            });
+
+            const prioColor = {
+                High: 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60',
+                Medium: 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60',
+                Low: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+            };
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white">Gap Matrix & Comparator</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Spot cross-paper research gaps and plan follow-up hypotheses</p>
+                    </div>
+                    <button onclick="openGapModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Log Research Gap
+                    </button>
+                </div>
+
+                <!-- Stream Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    ${STREAMS.map(s => `
+                        <button onclick="state.streamFilter='${s}'; render()" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                            state.streamFilter === s
+                                ? 'bg-slate-900 dark:bg-brand-600 text-white border-transparent'
+                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                        }">${s}</button>
+                    `).join('')}
+                </div>
+
+                <!-- Desktop Comparison Table -->
+                <div class="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="p-3.5 w-44">Paper (Author, Year)</th>
+                                <th class="p-3.5">Main Theme</th>
+                                <th class="p-3.5">Methods / Experiments</th>
+                                <th class="p-3.5">Key Finding</th>
+                                <th class="p-3.5">Identified Gap & Type</th>
+                                <th class="p-3.5">Follow-up / Hypothesis</th>
+                                <th class="p-3.5 w-16"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                            ${filteredGaps.length ? filteredGaps.map(g => {
+                                const p = pMap[g.paperId];
+                                return `
+                                    <tr class="align-top hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                        <td class="p-3.5 font-bold text-slate-900 dark:text-white">
+                                            ${esc(shortCitation(p))}
+                                            <div class="mt-1"><span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${prioColor[g.priority]}">${g.priority}</span></div>
+                                        </td>
+                                        <td class="p-3.5 text-slate-600 dark:text-slate-300">${esc(p?.mainTheme || '—')}</td>
+                                        <td class="p-3.5 text-slate-600 dark:text-slate-300">${esc(p?.experiments || '—')}</td>
+                                        <td class="p-3.5 text-slate-600 dark:text-slate-300">${esc(p?.findings || '—')}</td>
+                                        <td class="p-3.5">
+                                            <span class="inline-block px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[10px] font-bold mb-1">${esc(g.type)}</span>
+                                            <p class="text-slate-800 dark:text-slate-200 font-medium">${esc(g.description)}</p>
+                                        </td>
+                                        <td class="p-3.5 text-emerald-700 dark:text-emerald-300 font-medium">${esc(g.hypothesis || '—')}</td>
+                                        <td class="p-3.5 text-right">
+                                            <button onclick="deleteGap('${g.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('') : `<tr><td colspan="7" class="p-8 text-center text-slate-500">No research gaps logged for this filter yet.</td></tr>`}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile / Tablet Cards -->
+                <div class="lg:hidden space-y-3">
+                    ${filteredGaps.length ? filteredGaps.map(g => {
+                        const p = pMap[g.paperId];
+                        return `
+                            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-xs font-extrabold text-slate-900 dark:text-white">${esc(shortCitation(p))}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[10px] font-bold">${esc(g.type)}</span>
+                                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${prioColor[g.priority]}">${g.priority}</span>
+                                    </div>
+                                    <button onclick="deleteGap('${g.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">${esc(g.description)}</p>
+                                ${g.hypothesis ? `<p class="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20 rounded-xl p-2.5"><strong>Follow-up:</strong> ${esc(g.hypothesis)}</p>` : ''}
+                            </div>
+                        `;
+                    }).join('') : `<div class="p-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No gaps logged yet.</div>`}
+                </div>
+            `;
+        }
+
+        function openGapModal() {
+            if (!state.data.papers.length) {
+                showToast('Feed at least one paper before logging a gap.', 'warning');
+                return;
+            }
+            openModal('Log Research Gap', `
+                <form onsubmit="saveGap(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Linked Paper *</label>
+                        <select name="paperId" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            ${state.data.papers.map(p => `<option value="${p.id}">${esc(shortCitation(p))} — ${esc(p.title.slice(0, 50))}...</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Gap Type</label>
+                            <select name="type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                ${GAP_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Priority</label>
+                            <select name="priority" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                ${PRIORITIES.map(pr => `<option value="${pr}">${pr}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Identified Gap / Limitation *</label>
+                        <textarea name="description" required rows="3" placeholder="What remains unclear, untested, or limited in this paper?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Potential Follow-up / Hypothesis</label>
+                        <textarea name="hypothesis" rows="2" placeholder="How could your study address this gap?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Add to Gap Matrix</button>
+                </form>
+            `);
+        }
+
+        function saveGap(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const g = {
+                id: genId('g'),
+                paperId: fd.get('paperId'),
+                type: fd.get('type'),
+                priority: fd.get('priority'),
+                description: fd.get('description').trim(),
+                hypothesis: fd.get('hypothesis').trim()
+            };
+            state.data.gaps.unshift(g);
+            addActivity(`Logged ${g.priority}-priority ${g.type} gap`);
+            saveData();
+            closeModal();
+            render();
+            showToast('Research gap logged!', 'success');
+        }
+
+        function deleteGap(id) {
+            state.data.gaps = state.data.gaps.filter(g => g.id !== id);
+            saveData();
+            render();
+            showToast('Gap removed.', 'info');
+        }
+
+        /* ==========================================================================
+           VIEW 4: FIGURE / IMAGE NOTES ANALYZER
+           ========================================================================== */
+        function renderFigures() {
+            const pMap = Object.fromEntries(state.data.papers.map(p => [p.id, p]));
+            const figs = state.data.figures.filter(f => state.figurePaperFilter === 'All' || f.paperId === state.figurePaperFilter);
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white">Figure & Image Notes Analyzer</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Upload figures, critique controls, and save takeaways for manuscripts</p>
+                    </div>
+                    <button onclick="openFigureModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i> Add Figure Note
+                    </button>
+                </div>
+
+                <div>
+                    <select onchange="state.figurePaperFilter=this.value; render()" class="w-full sm:w-72 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold">
+                        <option value="All" ${state.figurePaperFilter === 'All' ? 'selected' : ''}>Filter by Paper: All Papers</option>
+                        ${state.data.papers.map(p => `<option value="${p.id}" ${state.figurePaperFilter === p.id ? 'selected' : ''}>${esc(shortCitation(p))} — ${esc(p.title.slice(0, 36))}...</option>`).join('')}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    ${figs.length ? figs.map(f => {
+                        const p = pMap[f.paperId];
+                        return `
+                            <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+                                <div class="relative group cursor-zoom-in bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800" onclick="openLightbox('${esc(f.imageUrl)}', '${esc(f.label)} — ${esc(shortCitation(p))}')">
+                                    <img src="${esc(f.imageUrl)}" alt="${esc(f.label)}" class="w-full h-52 object-cover" onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Figure+Unavailable'">
+                                    <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                                        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> Zoom
+                                    </span>
+                                </div>
+                                <div class="p-4 space-y-2.5 flex-1">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-[10px] font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">${esc(shortCitation(p))}</p>
+                                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">${esc(f.label)}</h3>
+                                        </div>
+                                        <button onclick="deleteFigure('${f.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    </div>
+                                    <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                                        <p><strong>Visual Observation:</strong> ${esc(f.observation)}</p>
+                                        ${f.technique ? `<p><strong>Technique / Assay:</strong> ${esc(f.technique)}</p>` : ''}
+                                        ${f.limitations ? `<p class="text-rose-700 dark:text-rose-300"><strong>Critique / Controls:</strong> ${esc(f.limitations)}</p>` : ''}
+                                        ${f.takeaway ? `<p class="p-2.5 rounded-xl bg-brand-50/60 dark:bg-brand-950/30 text-brand-800 dark:text-brand-200 font-medium"><strong>Manuscript Takeaway:</strong> ${esc(f.takeaway)}</p>` : ''}
+                                    </div>
+                                </div>
+                            </article>
+                        `;
+                    }).join('') : `<div class="md:col-span-2 p-10 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No figure notes yet. Upload a screenshot or paste an image URL.</div>`}
+                </div>
+            `;
+        }
+
+        function openFigureModal() {
+            if (!state.data.papers.length) {
+                showToast('Feed a paper first to link your figure.', 'warning');
+                return;
+            }
+            openModal('Add Figure / Image Analysis', `
+                <form onsubmit="saveFigure(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Linked Paper *</label>
+                        <select name="paperId" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            ${state.data.papers.map(p => `<option value="${p.id}">${esc(shortCitation(p))} — ${esc(p.title.slice(0, 48))}...</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Figure Label *</label>
+                        <input name="label" required placeholder="e.g., Fig 2A — Western Blot / Table 1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Upload Image (auto-resized)</label>
+                            <input id="fig-file" type="file" accept="image/*" onchange="handleFigureFile(this)" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Or Image URL</label>
+                            <input id="fig-url" name="imageUrl" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                    </div>
+                    <input type="hidden" id="fig-base64" name="base64Data">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Visual Observation (What does it show?) *</label>
+                        <textarea name="observation" required rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Experimental Technique / Assay</label>
+                        <input name="technique" placeholder="e.g., RT-qPCR, SEM, Confusion Matrix" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Controls & Limitations / Critique</label>
+                        <textarea name="limitations" rows="2" placeholder="Missing negative control, small n, etc." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Takeaway for Manuscript / Citation Note</label>
+                        <textarea name="takeaway" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Save Figure Note</button>
+                </form>
+            `);
+        }
+
+        function handleFigureFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                    document.getElementById('fig-base64').value = dataUrl;
+                    showToast('Image resized and ready to save.', 'success');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveFigure(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const b64 = fd.get('base64Data');
+            const url = fd.get('imageUrl').trim();
+            const finalImg = b64 || url || makeSvgFigureDataUri(fd.get('label'), 'No image uploaded (Placeholder)', '#f1f5f9', '#64748b');
+            state.data.figures.unshift({
+                id: genId('f'),
+                paperId: fd.get('paperId'),
+                label: fd.get('label').trim(),
+                imageUrl: finalImg,
+                observation: fd.get('observation').trim(),
+                technique: fd.get('technique').trim(),
+                limitations: fd.get('limitations').trim(),
+                takeaway: fd.get('takeaway').trim()
+            });
+            addActivity(`Added figure note: ${fd.get('label').trim()}`);
+            saveData();
+            closeModal();
+            render();
+            showToast('Figure note saved!', 'success');
+        }
+
+        function deleteFigure(id) {
+            state.data.figures = state.data.figures.filter(f => f.id !== id);
+            saveData();
+            render();
+            showToast('Figure note removed.', 'info');
+        }
+
+        /* ==========================================================================
+           VIEW 5: MANUSCRIPT & REVIEW WRITER
+           ========================================================================== */
+        function renderWriter() {
+            const content = state.data.manuscript.content || '';
+            const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+            const templates = ['Abstract', 'Introduction', 'Literature Gap', 'Methodology Comparison', 'Discussion', 'Conclusion'];
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white">Manuscript & Review Writer</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Distraction-free editor with one-tap citation & gap insertion</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="writer-wc" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">${words} words</span>
+                        <button onclick="copyTextSafe(state.data.manuscript.content, 'Manuscript copied!')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center gap-1 hover:bg-slate-50"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy</button>
+                        <button onclick="exportManuscript('md')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold hover:bg-slate-50">.md</button>
+                        <button onclick="exportManuscript('txt')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold hover:bg-slate-50">.txt</button>
+                        <button onclick="printManuscript()" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / PDF</button>
+                    </div>
+                </div>
+
+                <!-- Section Templates -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 mr-1 shrink-0">Insert Section:</span>
+                    ${templates.map(t => `
+                        <button onclick="insertIntoWriter('\n\n# ${t}\n')" class="shrink-0 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold hover:border-brand-400 transition">+ ${t}</button>
+                    `).join('')}
+                </div>
+
+                <!-- Editor + Library Drawer -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 flex flex-col gap-2">
+                        <input type="text" value="${esc(state.data.manuscript.title)}" oninput="state.data.manuscript.title=this.value; saveData()" placeholder="Manuscript or Review Title..." class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                        <textarea id="writer-area" oninput="onWriterInput(this.value)" rows="18" placeholder="Start drafting your manuscript or review here..." class="w-full p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm leading-relaxed font-serif focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-y">${esc(content)}</textarea>
+                    </div>
+
+                    <!-- Insert from Library Panel -->
+                    <aside class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col max-h-[600px]">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Insert from Library</h3>
+                            <span class="text-[10px] font-semibold text-brand-600 dark:text-brand-400">One-tap</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 mb-3 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                            ${[['citations','Cite'],['themes','Theme'],['gaps','Gaps'],['figures','Figs']].map(([k, lbl]) => `
+                                <button onclick="state.writerDrawerTab='${k}'; render()" class="py-1 rounded-lg text-[10px] font-bold transition ${state.writerDrawerTab === k ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-slate-500'}">${lbl}</button>
+                            `).join('')}
+                        </div>
+                        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+                            ${renderWriterDrawerItems()}
+                        </div>
+                    </aside>
+                </div>
+            `;
+        }
+
+        function renderWriterDrawerItems() {
+            if (state.writerDrawerTab === 'citations') {
+                return state.data.papers.map(p => `
+                    <button onclick="insertIntoWriter(' ${esc(shortCitation(p))}')" class="w-full text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-brand-50 dark:hover:bg-brand-900/30 border border-slate-200/60 dark:border-slate-700 transition">
+                        <p class="text-xs font-bold text-slate-900 dark:text-white">${esc(shortCitation(p))}</p>
+                        <p class="text-[11px] text-slate-500 line-clamp-1">${esc(p.title)}</p>
+                    </button>
+                `).join('') || '<p class="text-xs text-slate-400 text-center py-4">No papers yet.</p>';
+            }
+            if (state.writerDrawerTab === 'themes') {
+                return state.data.papers.map(p => `
+                    <button onclick="insertPaperTheme('${p.id}')" class="w-full text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-brand-50 dark:hover:bg-brand-900/30 border border-slate-200/60 dark:border-slate-700 transition">
+                        <p class="text-[11px] font-bold text-brand-600 dark:text-brand-400">${esc(shortCitation(p))} — Theme & Method</p>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">${esc(p.mainTheme)}</p>
+                    </button>
+                `).join('');
+            }
+            if (state.writerDrawerTab === 'gaps') {
+                return state.data.gaps.map(g => {
+                    const p = getPaperById(g.paperId);
+                    return `
+                        <button onclick="insertGapSnippet('${g.id}')" class="w-full text-left p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 hover:bg-rose-100/70 border border-rose-200/60 dark:border-rose-900/40 transition">
+                            <p class="text-[10px] font-bold text-rose-600 dark:text-rose-400">${esc(g.type)} Gap • ${esc(shortCitation(p))}</p>
+                            <p class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5">${esc(g.description)}</p>
+                        </button>
+                    `;
+                }).join('') || '<p class="text-xs text-slate-400 text-center py-4">No gaps logged.</p>';
+            }
+            return state.data.figures.map(f => {
+                const p = getPaperById(f.paperId);
+                return `
+                    <button onclick="insertFigureSnippet('${f.id}')" class="w-full text-left p-2.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/20 hover:bg-sky-100/70 border border-sky-200/60 dark:border-sky-900/40 transition">
+                        <p class="text-[10px] font-bold text-sky-700 dark:text-sky-400">${esc(f.label)} • ${esc(shortCitation(p))}</p>
+                        <p class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5">${esc(f.takeaway || f.observation)}</p>
+                    </button>
+                `;
+            }).join('') || '<p class="text-xs text-slate-400 text-center py-4">No figures saved.</p>';
+        }
+
+        function onWriterInput(val) {
+            state.data.manuscript.content = val;
+            saveData();
+            const wc = val.trim() ? val.trim().split(/\s+/).length : 0;
+            const el = document.getElementById('writer-wc');
+            if (el) el.textContent = `${wc} words`;
+        }
+
+        function insertIntoWriter(snippet) {
+            const ta = document.getElementById('writer-area');
+            if (!ta) return;
+            const start = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? ta.value.length;
+            const updated = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+            ta.value = updated;
+            onWriterInput(updated);
+            ta.focus();
+            ta.setSelectionRange(start + snippet.length, start + snippet.length);
+            showToast('Inserted into manuscript!', 'success');
+        }
+
+        function insertPaperTheme(id) {
+            const p = getPaperById(id);
+            if (!p) return;
+            insertIntoWriter(`\n${p.mainTheme} Methodologically, the authors utilized ${p.experiments} ${shortCitation(p)}\n`);
+        }
+
+        function insertGapSnippet(id) {
+            const g = state.data.gaps.find(x => x.id === id);
+            if (!g) return;
+            const p = getPaperById(g.paperId);
+            insertIntoWriter(`\nHowever, a key ${g.type.toLowerCase()} limitation remains: ${g.description} ${shortCitation(p)}${g.hypothesis ? ` Future work should address this by: ${g.hypothesis}` : ''}\n`);
+        }
+
+        function insertFigureSnippet(id) {
+            const f = state.data.figures.find(x => x.id === id);
+            if (!f) return;
+            const p = getPaperById(f.paperId);
+            insertIntoWriter(`\nIn ${f.label} ${shortCitation(p)}, ${f.observation}${f.limitations ? ` (Critique: ${f.limitations})` : ''}\n`);
+        }
+
+        function exportManuscript(ext) {
+            const title = (state.data.manuscript.title || 'manuscript').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+            const fullText = `${state.data.manuscript.title}\n\n${state.data.manuscript.content}`;
+            const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${title}.${ext}`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported as .${ext}!`, 'success');
+        }
+
+        function printManuscript() {
+            const pa = document.getElementById('print-area');
+            pa.innerHTML = `<h1 style="font-size:20px;font-weight:700;margin-bottom:16px;">${esc(state.data.manuscript.title)}</h1><pre style="white-space:pre-wrap;font-family:Georgia,serif;font-size:13px;line-height:1.7;">${esc(state.data.manuscript.content)}</pre>`;
+            window.print();
+        }
+
+        /* ==========================================================================
+           INIT
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadData();
+            render();
+        });
+    </script>
+</body>
+</html>
