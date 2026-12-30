@@ -1476,5 +1476,58 @@
             render();
         });
     </script>
+    <!-- Floating JSON Backup / Import Controls -->
+<div style="position:fixed; bottom:74px; right:16px; z-index:9999; display:flex; gap:8px; background:rgba(15,23,42,0.92); padding:8px 10px; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,0.25); font-family:system-ui,sans-serif;">
+  <button id="sp-export-btn" title="Download all papers, notes & drafts as a JSON backup" style="background:#4f46e5; color:#fff; border:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer;">
+    Backup JSON
+  </button>
+  <label for="sp-import-input" title="Restore a previously saved JSON backup" style="background:#10b981; color:#fff; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; margin:0;">
+    Import JSON
+  </label>
+  <input id="sp-import-input" type="file" accept=".json,application/json" style="display:none;" />
+</div>
+
+<script>
+  // Export all localStorage data to a single .json file
+  document.getElementById('sp-export-btn').addEventListener('click', function () {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      data[key] = localStorage.getItem(key);
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'studypulse-research-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // Import a .json backup file and reload the app
+  document.getElementById('sp-import-input').addEventListener('change', function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      try {
+        const imported = JSON.parse(event.target.result);
+        if (typeof imported !== 'object' || imported === null) {
+          throw new Error('Invalid backup format');
+        }
+        Object.keys(imported).forEach(function (key) {
+          localStorage.setItem(key, imported[key]);
+        });
+        alert('Backup restored successfully! The page will now reload.');
+        location.reload();
+      } catch (err) {
+        alert('Could not read this file. Please select a valid StudyPulse JSON backup.');
+      }
+    };
+    reader.readAsText(file);
+  });
+</script>
 </body>
 </html>
