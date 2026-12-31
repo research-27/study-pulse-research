@@ -1529,5 +1529,341 @@
     reader.readAsText(file);
   });
 </script>
+    <!-- Floating PDF Text Extractor Add-on (Runs 100% Locally via PDF.js) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<div style="position:fixed; bottom:126px; right:16px; z-index:9999; font-family:system-ui,sans-serif;">
+  <label for="sp-pdf-input" title="Extract text from a research paper PDF locally" style="display:inline-flex; align-items:center; gap:6px; background:#0f172a; color:#fff; padding:8px 12px; border-radius:12px; font-size:12px; font-weight:600; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.25); margin:0;">
+    Upload PDF (Extract Text)
+  </label>
+  <input id="sp-pdf-input" type="file" accept="application/pdf,.pdf" style="display:none;" />
+</div>
+
+<!-- Modal to view and copy extracted PDF text -->
+<div id="sp-pdf-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:10000; align-items:center; justify-content:center; padding:16px; font-family:system-ui,sans-serif;">
+  <div style="background:#fff; color:#0f172a; width:100%; max-width:680px; border-radius:16px; padding:20px; box-shadow:0 20px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; gap:12px; max-height:85vh;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 id="sp-pdf-title" style="margin:0; font-size:16px; font-weight:700;">Extracted PDF Text</h3>
+        <p id="sp-pdf-meta" style="margin:2px 0 0; font-size:12px; color:#64748b;">Processed locally in your browser — nothing uploaded.</p>
+      </div>
+      <button id="sp-pdf-close" style="background:#e2e8f0; border:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer;">Close</button>
+    </div>
+    <textarea id="sp-pdf-output" readonly style="width:100%; min-height:280px; flex:1; padding:12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; line-height:1.5; resize:vertical; font-family:system-ui,sans-serif;"></textarea>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span style="font-size:12px; color:#64748b;">Tip: Copy this text and paste it into <b>+ Feed New Paper</b>.</span>
+      <div style="display:flex; gap:8px;">
+        <button id="sp-pdf-copy" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:600; cursor:pointer;">Copy Text</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const input = document.getElementById('sp-pdf-input');
+    const modal = document.getElementById('sp-pdf-modal');
+    const titleEl = document.getElementById('sp-pdf-title');
+    const metaEl = document.getElementById('sp-pdf-meta');
+    const output = document.getElementById('sp-pdf-output');
+    const closeBtn = document.getElementById('sp-pdf-close');
+    const copyBtn = document.getElementById('sp-pdf-copy');
+
+    closeBtn.addEventListener('click', function () {
+      modal.style.display = 'none';
+      input.value = '';
+    });
+
+    copyBtn.addEventListener('click', function () {
+      output.select();
+      navigator.clipboard.writeText(output.value).then(function () {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(function () { copyBtn.textContent = 'Copy Text'; }, 1500);
+      });
+    });
+
+    input.addEventListener('change', async function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      titleEl.textContent = file.name;
+      metaEl.textContent = 'Reading PDF locally... please wait.';
+      output.value = '';
+      modal.style.display = 'flex';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const pageText = content.items.map(function (item) { return item.str; }).join(' ');
+          fullText += '\n--- Page ' + i + ' ---\n' + pageText + '\n';
+        }
+
+        const cleaned = fullText.trim();
+        output.value = cleaned || 'No selectable text found (this PDF may be a scanned image).';
+        metaEl.textContent = pdf.numPages + ' page(s) extracted locally in your browser.';
+      } catch (err) {
+        output.value = 'Could not read this PDF file. Please check that it is a valid, unencrypted PDF.';
+        metaEl.textContent = 'Extraction error.';
+      }
+    });
+  })();
+</script>
+    <!-- Floating APA 7th Reference Generator Add-on (Stored locally in localStorage) -->
+<div style="position:fixed; bottom:172px; right:16px; z-index:9999; font-family:system-ui,sans-serif;">
+  <button id="sp-apa-open-btn" title="Generate and manage APA 7th edition references" style="background:#7c3aed; color:#fff; border:none; padding:8px 12px; border-radius:12px; font-size:12px; font-weight:600; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.25);">
+    APA 7th Refs
+  </button>
+</div>
+
+<!-- APA 7th Generator Modal -->
+<div id="sp-apa-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:10001; align-items:center; justify-content:center; padding:16px; font-family:system-ui,sans-serif;">
+  <div style="background:#fff; color:#0f172a; width:100%; max-width:740px; border-radius:16px; padding:20px; box-shadow:0 20px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; gap:14px; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 style="margin:0; font-size:17px; font-weight:700;">APA 7th Reference Generator</h3>
+        <p style="margin:2px 0 0; font-size:12px; color:#64748b;">Saved locally on your device & included in JSON backups.</p>
+      </div>
+      <button id="sp-apa-close-btn" style="background:#e2e8f0; border:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer;">Close</button>
+    </div>
+
+    <!-- Form Inputs -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div style="grid-column:1 / -1;">
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Authors (separate with commas or semicolons, e.g. <i>Sharma, R.; Patel, K.; Nair, V.</i>)</label>
+        <input id="sp-apa-authors" type="text" placeholder="Sharma, R.; Patel, K.; Nair, V." style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Year</label>
+        <input id="sp-apa-year" type="text" placeholder="2025" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Journal Name</label>
+        <input id="sp-apa-journal" type="text" placeholder="Plant Physiology" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div style="grid-column:1 / -1;">
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Paper Title</label>
+        <input id="sp-apa-title" type="text" placeholder="Regulation of anthocyanin biosynthesis under drought stress" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Volume(Issue) — optional</label>
+        <input id="sp-apa-vol" type="text" placeholder="198(2)" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">Pages — optional</label>
+        <input id="sp-apa-pages" type="text" placeholder="145-160" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+      <div style="grid-column:1 / -1;">
+        <label style="display:block; font-size:11px; font-weight:600; color:#475569; margin-bottom:4px;">DOI or URL — optional</label>
+        <input id="sp-apa-doi" type="text" placeholder="10.1093/plphys/kiag021" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="sp-apa-add-btn" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:600; cursor:pointer;">+ Save APA Reference</button>
+    </div>
+
+    <!-- Saved Reference List -->
+    <div style="border-top:1px solid #e2e8f0; padding-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h4 style="margin:0; font-size:14px; font-weight:700;">Saved References (Auto-sorted A–Z)</h4>
+        <button id="sp-apa-copy-all" style="background:#10b981; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer;">Copy All (A–Z)</button>
+      </div>
+      <div id="sp-apa-list" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const STORAGE_KEY = 'studypulse_apa7_refs';
+    const openBtn = document.getElementById('sp-apa-open-btn');
+    const closeBtn = document.getElementById('sp-apa-close-btn');
+    const modal = document.getElementById('sp-apa-modal');
+    const addBtn = document.getElementById('sp-apa-add-btn');
+    const copyAllBtn = document.getElementById('sp-apa-copy-all');
+    const listEl = document.getElementById('sp-apa-list');
+
+    function getRefs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRefs(refs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(refs));
+    }
+
+    function parseAuthors(raw) {
+      if (!raw) return [];
+      const splitter = raw.includes(';') ? ';' : null;
+      if (splitter) {
+        return raw.split(';').map(s => s.trim()).filter(Boolean);
+      }
+      // Match "Lastname, F. M." groups or fallback to comma split
+      const pairs = raw.match(/[^,]+,\s*[^,]+/g);
+      return (pairs && pairs.length > 0 ? pairs : raw.split(',')).map(s => s.trim()).filter(Boolean);
+    }
+
+    function lastName(authorStr) {
+      return authorStr.split(',')[0].trim();
+    }
+
+    function formatInText(authors, year) {
+      const y = year || 'n.d.';
+      if (authors.length === 0) return '(' + y + ')';
+      if (authors.length === 1) return '(' + lastName(authors[0]) + ', ' + y + ')';
+      if (authors.length === 2) return '(' + lastName(authors[0]) + ' & ' + lastName(authors[1]) + ', ' + y + ')';
+      return '(' + lastName(authors[0]) + ' et al., ' + y + ')';
+    }
+
+    function formatAuthorsAPA(authors) {
+      if (authors.length === 0) return '';
+      if (authors.length === 1) return authors[0];
+      if (authors.length <= 20) {
+        return authors.slice(0, -1).join(', ') + ', & ' + authors[authors.length - 1];
+      }
+      return authors.slice(0, 19).join(', ') + ', ... ' + authors[authors.length - 1];
+    }
+
+    function formatFullText(r) {
+      const authorsPart = formatAuthorsAPA(r.authors);
+      const yearPart = '(' + (r.year || 'n.d.') + ').';
+      const titleClean = (r.title || '').replace(/\.$/, '');
+      const titlePart = titleClean ? titleClean + '.' : '';
+      let journalPart = r.journal || '';
+      if (r.vol) journalPart += ', ' + r.vol;
+      if (r.pages) journalPart += ', ' + r.pages;
+      if (journalPart) journalPart += '.';
+      let doiPart = '';
+      if (r.doi) {
+        const d = r.doi.trim();
+        doiPart = d.startsWith('http') ? d : 'https://doi.org/' + d.replace(/^doi:\s*/i, '');
+      }
+      return [authorsPart, yearPart, titlePart, journalPart, doiPart].filter(Boolean).join(' ');
+    }
+
+    function renderList() {
+      const refs = getRefs().sort((a, b) => formatFullText(a).localeCompare(formatFullText(b)));
+      if (refs.length === 0) {
+        listEl.innerHTML = '<p style="font-size:12px; color:#64748b; margin:4px 0;">No references saved yet. Add a paper above to generate your first APA 7th citation.</p>';
+        return;
+      }
+      listEl.innerHTML = '';
+      refs.forEach((r, idx) => {
+        const full = formatFullText(r);
+        const inText = formatInText(r.authors, r.year);
+        const card = document.createElement('div');
+        card.style.cssText = 'border:1px solid #e2e8f0; border-radius:10px; padding:10px; background:#f8fafc; font-size:12.5px; line-height:1.45;';
+
+        const textDiv = document.createElement('div');
+        textDiv.textContent = full;
+        textDiv.style.marginBottom = '8px';
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
+
+        const copyInText = document.createElement('button');
+        copyInText.textContent = 'Copy ' + inText;
+        copyInText.style.cssText = 'background:#e0e7ff; color:#3730a3; border:none; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600; cursor:pointer;';
+        copyInText.onclick = () => {
+          navigator.clipboard.writeText(inText);
+          copyInText.textContent = 'Copied!';
+          setTimeout(() => { copyInText.textContent = 'Copy ' + inText; }, 1200);
+        };
+
+        const copyFull = document.createElement('button');
+        copyFull.textContent = 'Copy Full';
+        copyFull.style.cssText = 'background:#dcfce7; color:#166534; border:none; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600; cursor:pointer;';
+        copyFull.onclick = () => {
+          navigator.clipboard.writeText(full);
+          copyFull.textContent = 'Copied!';
+          setTimeout(() => { copyFull.textContent = 'Copy Full'; }, 1200);
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Delete';
+        delBtn.style.cssText = 'background:#fee2e2; color:#991b1b; border:none; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600; cursor:pointer; margin-left:auto;';
+        delBtn.onclick = () => {
+          const all = getRefs().sort((a, b) => formatFullText(a).localeCompare(formatFullText(b)));
+          all.splice(idx, 1);
+          saveRefs(all);
+          renderList();
+        };
+
+        actions.appendChild(copyInText);
+        actions.appendChild(copyFull);
+        actions.appendChild(delBtn);
+        card.appendChild(textDiv);
+        card.appendChild(actions);
+        listEl.appendChild(card);
+      });
+    }
+
+    openBtn.addEventListener('click', () => {
+      renderList();
+      modal.style.display = 'flex';
+    });
+
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    addBtn.addEventListener('click', () => {
+      const authorsRaw = document.getElementById('sp-apa-authors').value.trim();
+      const year = document.getElementById('sp-apa-year').value.trim();
+      const title = document.getElementById('sp-apa-title').value.trim();
+      const journal = document.getElementById('sp-apa-journal').value.trim();
+      const vol = document.getElementById('sp-apa-vol').value.trim();
+      const pages = document.getElementById('sp-apa-pages').value.trim();
+      const doi = document.getElementById('sp-apa-doi').value.trim();
+
+      if (!authorsRaw || !title) {
+        alert('Please enter at least the Authors and Paper Title.');
+        return;
+      }
+
+      const refs = getRefs();
+      refs.push({
+        authors: parseAuthors(authorsRaw),
+        year,
+        title,
+        journal,
+        vol,
+        pages,
+        doi
+      });
+      saveRefs(refs);
+
+      document.getElementById('sp-apa-authors').value = '';
+      document.getElementById('sp-apa-year').value = '';
+      document.getElementById('sp-apa-title').value = '';
+      document.getElementById('sp-apa-journal').value = '';
+      document.getElementById('sp-apa-vol').value = '';
+      document.getElementById('sp-apa-pages').value = '';
+      document.getElementById('sp-apa-doi').value = '';
+      renderList();
+    });
+
+    copyAllBtn.addEventListener('click', () => {
+      const refs = getRefs().sort((a, b) => formatFullText(a).localeCompare(formatFullText(b)));
+      if (refs.length === 0) return;
+      const text = refs.map(formatFullText).join('\n\n');
+      navigator.clipboard.writeText(text).then(() => {
+        copyAllBtn.textContent = 'Copied All!';
+        setTimeout(() => { copyAllBtn.textContent = 'Copy All (A–Z)'; }, 1500);
+      });
+    });
+  })();
+</script>
 </body>
 </html>
